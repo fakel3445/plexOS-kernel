@@ -1,0 +1,6 @@
+*.o
+*.d
+*.elf
+*.iso
+iso_root/
+limine/

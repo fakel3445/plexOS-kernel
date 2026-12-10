@@ -1,6 +1,9 @@
 #include <stdint.h>
 #include "limine.h"
+#include "fs.h"
+#include "heap.h"
 #include "serial.h"
+#include "shell.h"
 
 /*
  * Блок запросов к загрузчику Limine. Limine находит эти структуры в ELF-файле
@@ -27,15 +30,12 @@ static void halt_forever(void) {
 /* Точка входа. Limine передаёт управление сюда; возвращаться из этой функции нельзя. */
 void _start(void) {
     serial_init();
-    serial_puts("Kernel started\n");
+    serial_puts("MyOS kernel started\n");
 
-    serial_puts("Decimal: ");
-    serial_put_dec(12345);
-    serial_puts("\n");
+    heap_init();  /* сначала память: файловая система выделяет её под файлы */
+    fs_init();    /* корень, каталог /home и стартовый файл */
 
-    serial_puts("Hex: ");
-    serial_put_hex(0xDEADBEEF);
-    serial_puts("\n");
+    shell_run();  /* командная строка; из неё не выходим */
 
     halt_forever();
 }

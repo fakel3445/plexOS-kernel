@@ -1,11 +1,13 @@
 #include <stddef.h>
 #include <stdint.h>
+#include "klib.h"
 
 /*
+ * Простые реализации функций для работы с памятью и строками.
  * Компилятор сам вставляет вызовы memcpy и memset, например при копировании структур,
  * поэтому эти функции нужны, даже если в коде вы их явно не вызываете.
- * Сборка запрещает компилятору превращать эти циклы обратно в вызовы memcpy,
- * иначе функция вызывала бы сама себя (см. флаг -fno-tree-loop-distribute-patterns).
+ * Флаг -fno-tree-loop-distribute-patterns в Makefile не даёт компилятору превратить
+ * циклы ниже обратно в вызов memcpy (иначе функция вызывала бы сама себя).
  */
 
 void *memcpy(void *dest, const void *src, size_t n) {
@@ -50,4 +52,22 @@ int memcmp(const void *a, const void *b, size_t n) {
         }
     }
     return 0;
+}
+
+/* Длина строки без завершающего нулевого байта */
+size_t strlen(const char *s) {
+    size_t n = 0;
+    while (s[n] != '\0') {
+        n++;
+    }
+    return n;
+}
+
+/* Сравнение строк: 0 — равны, меньше нуля — a меньше b, больше нуля — a больше b */
+int strcmp(const char *a, const char *b) {
+    while (*a != '\0' && *a == *b) {
+        a++;
+        b++;
+    }
+    return (int)(unsigned char)*a - (int)(unsigned char)*b;
 }
