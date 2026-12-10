@@ -18,6 +18,9 @@ void serial_put_hex(uint64_t value);
 /* Вывести число в десятичной записи. */
 void serial_put_dec(uint64_t value);
 
+/* Есть ли во входном буфере COM1 символ: 1 — да, 0 — нет. Функция не ждёт. */
+int serial_data_ready(void);
+
 /* Прочитать один символ из COM1. Ждёт, пока символ не придёт. */
 uint8_t serial_getc(void);
 

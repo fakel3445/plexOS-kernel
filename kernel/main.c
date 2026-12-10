@@ -1,15 +1,15 @@
 #include <stdint.h>
 #include "limine.h"
+#include "console.h"
 #include "fs.h"
 #include "heap.h"
+#include "keyboard.h"
 #include "serial.h"
 #include "shell.h"
 
 /*
- * Блок запросов к загрузчику Limine. Limine находит эти структуры в ELF-файле
- * ядра и заполняет их до того, как передаст управление нашему коду.
- * Число 3 — версия протокола Limine; берите его из шаблона, который совпадает
- * с вашей версией загрузчика.
+ * Блок запросов к загрузчику Limine (базовая версия протокола).
+ * Запрос экрана находится в framebuffer.c. Все запросы попадают в раздел .limine_requests.
  */
 __attribute__((used, section(".limine_requests")))
 static volatile LIMINE_BASE_REVISION(3);
@@ -30,12 +30,15 @@ static void halt_forever(void) {
 /* Точка входа. Limine передаёт управление сюда; возвращаться из этой функции нельзя. */
 void _start(void) {
     serial_init();
-    serial_puts("MyOS kernel started\n");
+    serial_puts("plexOS: kernel started\n");
 
-    heap_init();  /* сначала память: файловая система выделяет её под файлы */
-    fs_init();    /* корень, каталог /home и стартовый файл */
+    keyboard_init();  /* клавиатура PS/2: ввод с клавиатуры окна QEMU */
+    console_init();   /* экран: текст выводится в окно QEMU */
 
-    shell_run();  /* командная строка; из неё не выходим */
+    heap_init();      /* память для файловой системы */
+    fs_init();        /* корень, каталог /home и стартовый файл */
+
+    shell_run();      /* командная строка; из неё не выходим */
 
     halt_forever();
 }

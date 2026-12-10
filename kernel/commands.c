@@ -4,7 +4,7 @@
 #include "fs.h"
 #include "heap.h"
 #include "klib.h"
-#include "serial.h"
+#include "console.h"
 
 #define TEXT_MAX 256  /* размер буфера для текста из командной строки */
 
@@ -71,19 +71,19 @@ static void join_args(int first, int argc, char **argv, char *out, size_t size) 
 /* Напечатать подсказку по синтаксису команды */
 static void print_usage(const char *name) {
     const command_t *cmd = commands_find(name);
-    serial_puts("usage: ");
-    serial_puts(cmd != NULL ? cmd->usage : name);
-    serial_puts("\n");
+    console_puts("usage: ");
+    console_puts(cmd != NULL ? cmd->usage : name);
+    console_puts("\n");
 }
 
 /* Напечатать ошибку в формате "команда: аргумент: описание" */
 static void print_error(const char *cmd, const char *arg, int err) {
-    serial_puts(cmd);
-    serial_puts(": ");
-    serial_puts(arg);
-    serial_puts(": ");
-    serial_puts(fs_strerror(err));
-    serial_puts("\n");
+    console_puts(cmd);
+    console_puts(": ");
+    console_puts(arg);
+    console_puts(": ");
+    console_puts(fs_strerror(err));
+    console_puts("\n");
 }
 
 const command_t *commands_find(const char *name) {
@@ -122,27 +122,27 @@ static void cmd_help(int argc, char **argv) {
     (void)argc;
     (void)argv;
     for (const command_t *c = command_table; c->name != NULL; c++) {
-        serial_puts("  ");
-        serial_puts(c->usage);
+        console_puts("  ");
+        console_puts(c->usage);
         for (size_t n = strlen(c->usage); n < 24; n++) {
-            serial_putc(' ');
+            console_putc(' ');
         }
-        serial_puts(c->help);
-        serial_puts("\n");
+        console_puts(c->help);
+        console_puts("\n");
     }
 }
 
 static void cmd_echo(int argc, char **argv) {
     char text[TEXT_MAX];
     join_args(1, argc, argv, text, sizeof text);
-    serial_puts(text);
-    serial_puts("\n");
+    console_puts(text);
+    console_puts("\n");
 }
 
 static void cmd_clear(int argc, char **argv) {
     (void)argc;
     (void)argv;
-    serial_puts("\x1b[2J\x1b[H");  /* ANSI: очистить экран и поставить курсор в начало */
+    console_clear();
 }
 
 static void cmd_pwd(int argc, char **argv) {
@@ -151,12 +151,12 @@ static void cmd_pwd(int argc, char **argv) {
     char path[FS_PATH_MAX];
     int err = fs_get_path(fs_cwd(), path, sizeof path);
     if (err != FS_OK) {
-        serial_puts(fs_strerror(err));
-        serial_puts("\n");
+        console_puts(fs_strerror(err));
+        console_puts("\n");
         return;
     }
-    serial_puts(path);
-    serial_puts("\n");
+    console_puts(path);
+    console_puts("\n");
 }
 
 static void cmd_ls(int argc, char **argv) {
@@ -169,16 +169,16 @@ static void cmd_ls(int argc, char **argv) {
         }
     }
     if (dir->type == NODE_FILE) {
-        serial_puts(dir->name);
-        serial_puts("\n");
+        console_puts(dir->name);
+        console_puts("\n");
         return;
     }
     for (const node_t *c = dir->first_child; c != NULL; c = c->next) {
-        serial_puts(c->name);
+        console_puts(c->name);
         if (c->type == NODE_DIR) {
-            serial_putc('/');
+            console_putc('/');
         }
-        serial_puts("\n");
+        console_puts("\n");
     }
 }
 
@@ -235,10 +235,10 @@ static void cmd_cat(int argc, char **argv) {
         return;
     }
     for (size_t i = 0; i < file->size; i++) {
-        serial_putc((char)file->data[i]);
+        console_putc((char)file->data[i]);
     }
     if (file->size == 0 || file->data[file->size - 1] != '\n') {
-        serial_puts("\n");
+        console_puts("\n");
     }
 }
 
@@ -258,21 +258,21 @@ static void cmd_mem(int argc, char **argv) {
     (void)argv;
     heap_stats_t s;
     heap_stats(&s);
-    serial_puts("heap total: ");
-    serial_put_dec(s.total);
-    serial_puts(" bytes\nused:       ");
-    serial_put_dec(s.used);
-    serial_puts(" bytes\nfree:       ");
-    serial_put_dec(s.free);
-    serial_puts(" bytes\nblocks:     ");
-    serial_put_dec(s.blocks);
-    serial_puts("\n");
+    console_puts("heap total: ");
+    console_put_dec(s.total);
+    console_puts(" bytes\nused:       ");
+    console_put_dec(s.used);
+    console_puts(" bytes\nfree:       ");
+    console_put_dec(s.free);
+    console_puts(" bytes\nblocks:     ");
+    console_put_dec(s.blocks);
+    console_puts("\n");
 }
 
 static void cmd_halt(int argc, char **argv) {
     (void)argc;
     (void)argv;
-    serial_puts("System halted. Close the QEMU window to exit.\n");
+    console_puts("System halted. Close the QEMU window to exit.\n");
     for (;;) {
         __asm__ volatile ("cli; hlt");
     }

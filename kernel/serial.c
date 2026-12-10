@@ -62,9 +62,13 @@ void serial_put_dec(uint64_t value) {
     }
 }
 
+int serial_data_ready(void) {
+    /* Бит 0 регистра LSR: в приёмном буфере есть принятый байт */
+    return (inb(COM1 + 5) & 0x01) != 0;
+}
+
 uint8_t serial_getc(void) {
-    /* Бит 0 регистра LSR: в приёмном буфере лежит принятый байт */
-    while ((inb(COM1 + 5) & 0x01) == 0) {
+    while (!serial_data_ready()) {
     }
     return inb(COM1);
 }

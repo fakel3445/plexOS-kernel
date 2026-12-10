@@ -1,51 +1,52 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "commands.h"
+#include "console.h"
 #include "fs.h"
-#include "serial.h"
 #include "shell.h"
 
 #define LINE_MAX 256  /* максимальная длина строки, которую можно ввести */
 #define ARGS_MAX 16   /* максимум аргументов в одной команде */
 
-/* Приглашение вида "myos:/home> " */
+/* Приглашение: путь к текущему каталогу акцентным цветом и знак ">" */
 static void print_prompt(void) {
     char path[FS_PATH_MAX];
     if (fs_get_path(fs_cwd(), path, sizeof path) != FS_OK) {
         path[0] = '?';
         path[1] = '\0';
     }
-    serial_puts("myos:");
-    serial_puts(path);
-    serial_puts("> ");
+    console_set_accent(1);
+    console_puts(path);
+    console_set_accent(0);
+    console_puts("> ");
 }
 
 /*
- * Читает одну строку. Поддерживает Enter и Backspace, остальные управляющие
- * символы игнорирует. Эхо выводим сами: QEMU не показывает введённые символы.
+ * Читает одну строку. Enter завершает строку, Backspace стирает символ.
+ * Остальные управляющие символы игнорируются. Эхо печатает сам шелл.
  */
 static void read_line(char *buf, size_t size) {
     size_t len = 0;
     for (;;) {
-        uint8_t c = serial_getc();
+        uint8_t c = (uint8_t)console_getc();
         if (c == '\r' || c == '\n') {
-            serial_puts("\n");
+            console_putc('\n');
             break;
         }
-        if (c == 0x08 || c == 0x7F) {         /* Backspace или Delete */
+        if (c == 0x08 || c == 0x7F) {          /* Backspace или Delete */
             if (len > 0) {
                 len--;
-                serial_puts("\b \b");          /* стереть последний символ на экране */
+                console_puts("\b \b");          /* стереть последний символ на экране */
             }
             continue;
         }
-        if (c < 0x20 || c > 0x7E) {           /* управляющие и не-ASCII байты пропускаем */
+        if (c < 0x20 || c > 0x7E) {            /* управляющие и не-ASCII коды пропускаем */
             continue;
         }
-        if (len + 1 < size) {                 /* оставляем место под '\0' */
+        if (len + 1 < size) {                  /* оставляем место под '\0' */
             buf[len] = (char)c;
             len++;
-            serial_putc((char)c);
+            console_putc((char)c);
         }
     }
     buf[len] = '\0';
@@ -86,7 +87,7 @@ static void run_line(char *line) {
     char *argv[ARGS_MAX];
     int argc = split_line(line, argv, ARGS_MAX);
     if (argc < 0) {
-        serial_puts("error: too many arguments\n");
+        console_puts("error: too many arguments\n");
         return;
     }
     if (argc == 0) {
@@ -95,8 +96,8 @@ static void run_line(char *line) {
 
     const command_t *cmd = commands_find(argv[0]);
     if (cmd == NULL) {
-        serial_puts(argv[0]);
-        serial_puts(": command not found (type 'help')\n");
+        console_puts(argv[0]);
+        console_puts(": command not found (type 'help')\n");
         return;
     }
     cmd->fn(argc, argv);
@@ -104,7 +105,7 @@ static void run_line(char *line) {
 
 void shell_run(void) {
     char line[LINE_MAX];
-    serial_puts("MyOS shell. Type 'help' to see the list of commands.\n");
+    console_puts("plexOS 0.0.0.3. Type 'help' for a list of commands.\n");
     for (;;) {
         print_prompt();
         read_line(line, sizeof line);

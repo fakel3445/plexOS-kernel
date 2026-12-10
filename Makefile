@@ -1,6 +1,6 @@
 # Имена итоговых файлов
 KERNEL := kernel.elf
-ISO    := myos.iso
+ISO    := plexos.iso
 
 CC := gcc
 LD := ld

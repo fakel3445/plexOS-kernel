@@ -165,7 +165,7 @@ void fs_init(void) {
 
     /* Стартовые элементы, чтобы было что посмотреть */
     fs_mkdir("/home");
-    const char *msg = "Welcome to MyOS!\n";
+    const char *msg = "Welcome to plexOS!\n";
     fs_write("/home/readme.txt", msg, strlen(msg), 0);
 }
 
