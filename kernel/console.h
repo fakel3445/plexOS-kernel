@@ -1,6 +1,7 @@
 #ifndef CONSOLE_H
 #define CONSOLE_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -21,5 +22,14 @@ void console_set_accent(int on);
 
 /* Ждать очередной символ: с клавиатуры окна QEMU или из serial-порта */
 char console_getc(void);
+
+/* Вывод ошибки: печатается на экране, даже когда вывод команды перенаправлен в файл */
+void console_error(const char *s);
+
+/* Начать перенаправление: весь вывод копится в буфере, на экран ничего не попадает */
+void console_capture_begin(void);
+
+/* Завершить перенаправление. Возвращает 1, если буфер переполнился, иначе 0. */
+int console_capture_end(const char **data, size_t *len);
 
 #endif

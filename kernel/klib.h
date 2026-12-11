@@ -16,4 +16,7 @@ int memcmp(const void *a, const void *b, size_t n);
 size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
 
+/* Сравнение строк без учёта регистра латинских букв (так работает Windows с именами файлов) */
+int strcmp_nocase(const char *a, const char *b);
+
 #endif

@@ -71,3 +71,17 @@ int strcmp(const char *a, const char *b) {
     }
     return (int)(unsigned char)*a - (int)(unsigned char)*b;
 }
+
+/* Перевести латинскую заглавную букву в строчную; остальные символы не меняются */
+static int lower_ascii(int c) {
+    return (c >= 'A' && c <= 'Z') ? c + ('a' - 'A') : c;
+}
+
+/* Сравнение строк без учёта регистра латинских букв */
+int strcmp_nocase(const char *a, const char *b) {
+    while (*a != '\0' && lower_ascii((unsigned char)*a) == lower_ascii((unsigned char)*b)) {
+        a++;
+        b++;
+    }
+    return lower_ascii((unsigned char)*a) - lower_ascii((unsigned char)*b);
+}

@@ -12,13 +12,13 @@ typedef enum {
     NODE_DIR
 } node_type_t;
 
-/* Элемент файловой системы: файл или каталог */
+/* Элемент файловой системы: файл или папка */
 typedef struct node {
     char name[FS_NAME_MAX];
     node_type_t type;
-    struct node *parent;       /* каталог, в котором лежит элемент (у корня NULL) */
-    struct node *first_child;  /* первый элемент внутри каталога */
-    struct node *next;         /* следующий элемент того же каталога */
+    struct node *parent;       /* папка, в которой лежит элемент (у корня NULL) */
+    struct node *first_child;  /* первый элемент папки, элементы идут по алфавиту */
+    struct node *next;         /* следующий элемент той же папки */
     uint8_t *data;             /* содержимое файла */
     size_t size;               /* сколько байт содержимого занято */
     size_t capacity;           /* сколько байт выделено под содержимое */
@@ -37,34 +37,48 @@ enum {
     FS_ERR_TOO_LONG = -8
 };
 
-/* Создать корень "/" и стартовые файлы. Вызывать после heap_init. */
+/* Создать диск C: с папками plex (системные файлы) и Programs (программы). Вызывать после heap_init. */
 void fs_init(void);
 
 node_t *fs_root(void);
 node_t *fs_cwd(void);
 
-/* Записать абсолютный путь элемента в buf */
+/* Записать путь элемента, например C:\plex, в buf */
 int fs_get_path(const node_t *node, char *buf, size_t size);
 
-/* Найти элемент по пути (абсолютному или относительному). NULL, если его нет. */
+/*
+ * Найти элемент по пути. Понимаются C:\..., \..., относительные пути,
+ * разделители '\' и '/', а также "." и "..". Регистр букв не важен.
+ * Возвращает NULL, если элемента нет.
+ */
 node_t *fs_lookup(const char *path);
 
-/* Создать каталог */
+/* Создать папку (MD) */
 int fs_mkdir(const char *path);
 
-/* Создать пустой файл, если его ещё нет */
-int fs_touch(const char *path);
-
-/* Записать len байт текста в файл. append = 0 — перезаписать, append = 1 — дописать. */
+/*
+ * Записать len байт в файл. Файл создаётся, если его нет.
+ * append = 0 — заменить содержимое, append = 1 — дописать в конец.
+ */
 int fs_write(const char *path, const char *text, size_t len, int append);
 
-/* Удалить файл или пустой каталог */
-int fs_remove(const char *path);
+/* Удалить файл (DEL) и удалить пустую папку (RD) */
+int fs_remove_file(const char *path);
+int fs_remove_dir(const char *path);
 
-/* Сменить текущий каталог */
+/* Переименовать файл или папку в той же папке (REN). newname — только имя, без пути. */
+int fs_rename(const char *path, const char *newname);
+
+/* Переместить файл или папку (MOVE). Если dst — существующая папка, элемент кладётся в неё. */
+int fs_move(const char *src, const char *dst);
+
+/* Скопировать файл (COPY). Если dst — существующая папка, копия получает то же имя. */
+int fs_copy(const char *src, const char *dst);
+
+/* Сменить текущую папку (CD) */
 int fs_chdir(const char *path);
 
-/* Текстовое описание кода ошибки */
+/* Текст ошибки в стиле командной строки Windows */
 const char *fs_strerror(int err);
 
 #endif

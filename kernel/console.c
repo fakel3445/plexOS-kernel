@@ -10,6 +10,7 @@
 #define CELL_W ((SYSTEM_FONT_W + 1) * FONT_SCALE)  /* клетка символа: ширина шрифта и пустой столбец */
 #define CELL_H ((SYSTEM_FONT_H + 1) * FONT_SCALE)  /* клетка символа: высота шрифта и пустая строка */
 #define MARGIN 8                                   /* отступ текста от краёв экрана */
+#define CAPTURE_MAX 4096                           /* сколько байт вывода сохранит одна команда с '>' */
 
 static int screen_ok;           /* 1 — есть экран, 0 — вывод только в serial */
 static uint32_t cols;           /* сколько символов помещается в строку */
@@ -18,6 +19,11 @@ static uint32_t cur_col;        /* позиция курсора: колонка
 static uint32_t cur_row;        /* позиция курсора: строка */
 static int accent;              /* 1 — писать акцентным цветом (путь в приглашении) */
 static int mirror_serial = 1;   /* 1 — дублировать вывод в serial */
+
+static int capturing;           /* 1 — вывод сейчас идёт в буфер перенаправления */
+static char capture_buf[CAPTURE_MAX];
+static size_t capture_len;
+static int capture_overflow;
 
 /* Цвета plexOS: тёмно-синий фон, светлый текст и голубой акцент */
 static uint32_t bg_color(void) {
@@ -104,6 +110,9 @@ void console_init(void) {
 }
 
 void console_clear(void) {
+    if (capturing) {
+        return;  /* при перенаправлении команда CLS ничего не делает */
+    }
     if (mirror_serial) {
         serial_puts("\x1b[2J\x1b[H");  /* ANSI: очистить терминал и поставить курсор в начало */
     }
@@ -117,6 +126,15 @@ void console_clear(void) {
 }
 
 void console_putc(char c) {
+    if (capturing) {
+        if (capture_len < CAPTURE_MAX) {
+            capture_buf[capture_len] = c;
+            capture_len++;
+        } else {
+            capture_overflow = 1;
+        }
+        return;
+    }
     if (mirror_serial) {
         serial_putc(c);
     }
@@ -187,4 +205,24 @@ char console_getc(void) {
             return (char)serial_getc();
         }
     }
+}
+
+void console_error(const char *s) {
+    int saved = capturing;
+    capturing = 0;   /* ошибки всегда идут на экран, даже при перенаправлении */
+    console_puts(s);
+    capturing = saved;
+}
+
+void console_capture_begin(void) {
+    capturing = 1;
+    capture_len = 0;
+    capture_overflow = 0;
+}
+
+int console_capture_end(const char **data, size_t *len) {
+    capturing = 0;
+    *data = capture_buf;
+    *len = capture_len;
+    return capture_overflow;
 }
